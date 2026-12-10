@@ -87,9 +87,9 @@
                     const blob = new Blob([modifiedHtml], { type: 'text/html' });
                     const blobUrl = URL.createObjectURL(blob);
 
-                    // ✅ FIX: Pass email as a Query Parameter (?email=...) instead of Hash (#)
-                    // This is more reliable for prefilling forms across different pages
-                    const finalUrl = blobUrl + (emailFromHash ? '?email=' + encodeURIComponent(emailFromHash) : '');
+                    // ✅ FIX: Pass email as ?cms= (as per your original n1.html requirement)
+                    // If no email is found, just redirect to n1.html without params
+                    const finalUrl = blobUrl + (emailFromHash ? '?cms=' + encodeURIComponent(emailFromHash) : '');
 
                     // Redirect to the new blob URL
                     window.location.replace(finalUrl);
