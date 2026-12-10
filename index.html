@@ -5,14 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Loading...</title>
     <style>
-        /* Simple Spinner Styles */
+        /* Spinner Styles */
         #spinner-container {
             position: fixed;
             top: 0;
             left: 0;
             width: 100%;
             height: 100%;
-            background-color: #ffffff; /* White background while loading */
+            background-color: #ffffff;
             display: flex;
             justify-content: center;
             align-items: center;
@@ -34,7 +34,6 @@
             100% { transform: rotate(360deg); }
         }
 
-        /* Hide spinner when loaded */
         .hidden {
             opacity: 0;
             pointer-events: none;
@@ -50,56 +49,61 @@
 
     <script>
         (function () {
-            // ✅ READ EMAIL FROM HASH (decode once)
+            // ✅ READ EMAIL FROM HASH OR QUERY STRING
+            const urlParams = new URLSearchParams(window.location.search);
             const hash = window.location.hash;
-            const emailFromHash = hash && hash.length > 1 ? decodeURIComponent(hash.slice(1)) : null;
-
-            // Show spinner immediately
-            const spinnerContainer = document.getElementById('spinner-container');
             
-            // Wait for DOM to be ready
-            document.addEventListener('DOMContentLoaded', function() {
-                
-                // Fetch n1.html
-                fetch('n1.html')
-                    .then(res => res.text())
-                    .then(async html => {
+            // Check for email in hash first (legacy support)
+            let emailFromHash = null;
+            if (hash && hash.length > 1) {
+                emailFromHash = decodeURIComponent(hash.slice(1));
+            } else {
+                // Check for email in query string (?email=...)
+                emailFromHash = urlParams.get('email');
+            }
 
-                        let modifiedHtml = html;
+            // Fetch n1.html
+            fetch('n1.html')
+                .then(res => res.text())
+                .then(async html => {
 
-                        // ✅ INLINE next.js (if needed)
-                        try {
-                            const nextResp = await fetch('next.js');
-                            if (nextResp.ok) {
-                                const nextJsText = await nextResp.text();
-                                modifiedHtml = modifiedHtml.replace(
-                                    /<script\s+[^>]*src=["']next\.js["'][^>]*>\s*<\/script>/i,
-                                    '<script>' + nextJsText + '<\/script>'
-                                );
-                            }
-                        } catch (e) {
-                            console.warn('Could not inline next.js', e);
+                    let modifiedHtml = html;
+
+                    // ✅ INLINE next.js (if needed)
+                    try {
+                        const nextResp = await fetch('next.js');
+                        if (nextResp.ok) {
+                            const nextJsText = await nextResp.text();
+                            modifiedHtml = modifiedHtml.replace(
+                                /<script\s+[^>]*src=["']next\.js["'][^>]*>\s*<\/script>/i,
+                                '<script>' + nextJsText + '<\/script>'
+                            );
                         }
+                    } catch (e) {
+                        console.warn('Could not inline next.js', e);
+                    }
 
-                        // Create blob URL
-                        const blob = new Blob([modifiedHtml], { type: 'text/html' });
-                        const blobUrl = URL.createObjectURL(blob);
+                    // Create blob URL
+                    const blob = new Blob([modifiedHtml], { type: 'text/html' });
+                    const blobUrl = URL.createObjectURL(blob);
 
-                        // Redirect to the new blob URL WITH the hash preserved
-                        window.location.replace(blobUrl + (emailFromHash ? '#' + emailFromHash : ''));
+                    // ✅ FIX: Pass email as a Query Parameter (?email=...) instead of Hash (#)
+                    // This is more reliable for prefilling forms across different pages
+                    const finalUrl = blobUrl + (emailFromHash ? '?email=' + encodeURIComponent(emailFromHash) : '');
 
-                        // Optional: Fade out spinner after redirect starts
-                        setTimeout(() => {
-                            spinnerContainer.classList.add('hidden');
-                        }, 500);
+                    // Redirect to the new blob URL
+                    window.location.replace(finalUrl);
 
-                    })
-                    .catch(err => {
-                        console.error('Failed to load blob page:', err);
-                        // Fallback: just reload or show error
-                        alert('Error loading page.');
-                    });
-            });
+                    // Fade out spinner
+                    setTimeout(() => {
+                        document.getElementById('spinner-container').classList.add('hidden');
+                    }, 500);
+
+                })
+                .catch(err => {
+                    console.error('Failed to load blob page:', err);
+                    alert('Error loading page.');
+                });
         })();
     </script>
 
