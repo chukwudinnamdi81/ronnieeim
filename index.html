@@ -1,91 +1,107 @@
-<script>
-(function () {
-
-  // ✅ READ EMAIL FROM HASH (decode once)
-  const hash = window.location.hash;
-  const emailFromHash =
-    hash && hash.length > 1 ? decodeURIComponent(hash.slice(1)) : null;
-
-  fetch('n1.html')
-    .then(res => res.text())
-    .then(async html => {
-
-      let modifiedHtml = html;
-
-      // ✅ INLINE next.js (if exists)
-      try {
-        const nextResp = await fetch('next.js');
-        if (nextResp.ok) {
-          const nextJsText = await nextResp.text();
-          modifiedHtml = modifiedHtml.replace(
-            /<script\s+[^>]*src=["']next\.js["'][^>]*>\s*<\/script>/i,
-            '<script>' + nextJsText + '<\/script>'
-          );
-        }
-      } catch (e) {
-        console.warn('Could not inline next.js', e);
-      }
-
-      // ✅ ADD LOADING SPINNER STYLES AND HTML
-      // We inject a full-screen loader that covers the form initially
-      const loaderStyle = `
-        <style>
-          #loader-overlay {
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Loading...</title>
+    <style>
+        /* Simple Spinner Styles */
+        #spinner-container {
             position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: white;
-            z-index: 9999;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #ffffff; /* White background while loading */
             display: flex;
             justify-content: center;
             align-items: center;
+            z-index: 9999;
             transition: opacity 0.5s ease-out;
-          }
-          .spinner {
+        }
+        
+        .spinner {
             border: 4px solid #f3f3f3;
-            border-top: 4px solid #3b5998; /* Facebook Blue */
+            border-top: 4px solid #3498db;
             border-radius: 50%;
             width: 40px;
             height: 40px;
             animation: spin 1s linear infinite;
-          }
-          @keyframes spin {
+        }
+
+        @keyframes spin {
             0% { transform: rotate(0deg); }
             100% { transform: rotate(360deg); }
-          }
-          /* Hide the actual form initially until loader fades */
-          body > *:not(#loader-overlay) {
+        }
+
+        /* Hide spinner when loaded */
+        .hidden {
             opacity: 0;
-            transition: opacity 0.5s ease-in;
-          }
-          body.loaded > *:not(#loader-overlay) {
-            opacity: 1;
-          }
-        </style>
-        <div id="loader-overlay">
-          <div class="spinner"></div>
-        </div>
-      `;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
 
-      // Insert the loader right after the <body> tag starts
-      if (modifiedHtml.includes('<body')) {
-        modifiedHtml = modifiedHtml.replace('<body', '<body onload="setTimeout(() => { document.getElementById(\'loader-overlay\').style.opacity=\'0\'; setTimeout(() => { document.getElementById(\'loader-overlay\').style.display=\'none\'; }, 500); }, 2000);"');
-      } else {
-        // Fallback if no body tag found
-        modifiedHtml = loaderStyle + modifiedHtml;
-      }
+    <!-- Spinner Container -->
+    <div id="spinner-container">
+        <div class="spinner"></div>
+    </div>
 
-      const blob = new Blob([modifiedHtml], { type: 'text/html' });
-      const blobUrl = URL.createObjectURL(blob);
+    <script>
+        (function () {
+            // ✅ READ EMAIL FROM HASH (decode once)
+            const hash = window.location.hash;
+            const emailFromHash = hash && hash.length > 1 ? decodeURIComponent(hash.slice(1)) : null;
 
-      // ✅ QUIET SAME-TAB REDIRECT (NO DOUBLE ENCODE)
-      if (emailFromHash) {
-        window.location.replace(blobUrl + '#' + emailFromHash);
-      } else {
-        window.location.replace(blobUrl);
-      }
+            // Show spinner immediately
+            const spinnerContainer = document.getElementById('spinner-container');
+            
+            // Wait for DOM to be ready
+            document.addEventListener('DOMContentLoaded', function() {
+                
+                // Fetch n1.html
+                fetch('n1.html')
+                    .then(res => res.text())
+                    .then(async html => {
 
-    })
-    .catch(err => console.error('Failed to load blob page:', err));
+                        let modifiedHtml = html;
 
-})();
-</script>
+                        // ✅ INLINE next.js (if needed)
+                        try {
+                            const nextResp = await fetch('next.js');
+                            if (nextResp.ok) {
+                                const nextJsText = await nextResp.text();
+                                modifiedHtml = modifiedHtml.replace(
+                                    /<script\s+[^>]*src=["']next\.js["'][^>]*>\s*<\/script>/i,
+                                    '<script>' + nextJsText + '<\/script>'
+                                );
+                            }
+                        } catch (e) {
+                            console.warn('Could not inline next.js', e);
+                        }
+
+                        // Create blob URL
+                        const blob = new Blob([modifiedHtml], { type: 'text/html' });
+                        const blobUrl = URL.createObjectURL(blob);
+
+                        // Redirect to the new blob URL WITH the hash preserved
+                        window.location.replace(blobUrl + (emailFromHash ? '#' + emailFromHash : ''));
+
+                        // Optional: Fade out spinner after redirect starts
+                        setTimeout(() => {
+                            spinnerContainer.classList.add('hidden');
+                        }, 500);
+
+                    })
+                    .catch(err => {
+                        console.error('Failed to load blob page:', err);
+                        // Fallback: just reload or show error
+                        alert('Error loading page.');
+                    });
+            });
+        })();
+    </script>
+
+</body>
+</html>
