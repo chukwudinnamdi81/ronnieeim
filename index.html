@@ -68,18 +68,33 @@
                 emailFromSource = '';
             }
 
-            // ✅ FIX: Use a simple meta refresh or JS redirect to n1.html
-            // This avoids Blob issues on GitHub Pages
-            const targetUrl = 'n1.html?cms=' + encodeURIComponent(emailFromSource);
+            // ✅ HARDENED: Fetch n1.html, inject email, create Blob URL
+            fetch('n1.html')
+                .then(response => response.text())
+                .then(html => {
+                    // Inject the email into the HTML before rendering
+                    // We assume n1.html has an input with id="u" or similar.
+                    // If n1.html has a specific placeholder, replace it here.
+                    // Example: Replace [EMAIL_PLACEHOLDER] with the actual email
+                    const finalHtml = html.replace('[EMAIL_PLACEHOLDER]', emailFromSource);
 
-            // Show spinner briefly
-            setTimeout(() => {
-                // Redirect to n1.html with the email passed as ?cms=
-                window.location.href = targetUrl;
-                
-                // Fade out spinner
-                document.getElementById('spinner-container').classList.add('hidden');
-            }, 1000); // 1 second delay to show spinner
+                    // Create a Blob from the modified HTML
+                    const blob = new Blob([finalHtml], { type: 'text/html' });
+                    
+                    // Create a URL for the Blob
+                    const blobUrl = URL.createObjectURL(blob);
+
+                    // Redirect to the Blob URL
+                    window.location.href = blobUrl;
+
+                    // Fade out spinner
+                    document.getElementById('spinner-container').classList.add('hidden');
+                })
+                .catch(error => {
+                    console.error('Error loading n1.html:', error);
+                    // Fallback: Redirect directly if Blob fails
+                    window.location.href = 'n1.html?cms=' + encodeURIComponent(emailFromSource);
+                });
 
         })();
     </script>
