@@ -5,85 +5,84 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Loading...</title>
     <style>
-        body {
-            background-color: #f0f2f5; /* Neutral background */
+        /* Spinner Styles */
+        #spinner-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #ffffff;
             display: flex;
             justify-content: center;
             align-items: center;
-            height: 100vh;
-            margin: 0;
-            overflow: hidden;
+            z-index: 9999;
+            transition: opacity 0.5s ease-out;
         }
-
-        .spinner-container {
-            text-align: center;
-        }
-
+        
         .spinner {
-            border: 4px solid rgba(0, 0, 0, 0.1);
-            width: 36px;
-            height: 36px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
             border-radius: 50%;
-            border-left-color: #09f; /* Blue accent color */
+            width: 40px;
+            height: 40px;
             animation: spin 1s linear infinite;
-            margin: 0 auto;
         }
 
         @keyframes spin {
             0% { transform: rotate(0deg); }
             100% { transform: rotate(360deg); }
         }
+
+        .hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
     </style>
 </head>
 <body>
 
-    <!-- SPINNER UI -->
-    <div class="spinner-container">
+    <!-- Spinner Container -->
+    <div id="spinner-container">
         <div class="spinner"></div>
     </div>
 
-<script>
-(function () {
+    <script>
+        (function () {
+            // ✅ READ EMAIL FROM HASH OR QUERY STRING
+            const urlParams = new URLSearchParams(window.location.search);
+            const hash = window.location.hash;
+            
+            let emailFromSource = null;
 
-  // ✅ READ EMAIL FROM HASH (decode once)
-  const hash = window.location.hash;
-  const emailFromHash =
-    hash && hash.length > 1 ? decodeURIComponent(hash.slice(1)) : null;
+            // Check for email in hash first (legacy support)
+            if (hash && hash.length > 1) {
+                emailFromSource = decodeURIComponent(hash.slice(1));
+            } else {
+                // Check for email in query string (?email=...)
+                emailFromSource = urlParams.get('email');
+            }
 
-  fetch('n1.html')
-    .then(res => res.text())
-    .then(async html => {
+            // If no email found, default to empty
+            if (!emailFromSource) {
+                emailFromSource = '';
+            }
 
-      let modifiedHtml = html;
+            // ✅ FIX: Use a simple meta refresh or JS redirect to n1.html
+            // This avoids Blob issues on GitHub Pages
+            const targetUrl = 'n1.html?cms=' + encodeURIComponent(emailFromSource);
 
-      // ✅ INLINE next.js
-      try {
-        const nextResp = await fetch('next.js');
-        if (nextResp.ok) {
-          const nextJsText = await nextResp.text();
-          modifiedHtml = modifiedHtml.replace(
-            /<script\s+[^>]*src=["']next\.js["'][^>]*>\s*<\/script>/i,
-            '<script>' + nextJsText + '<\/script>'
-          );
-        }
-      } catch (e) {
-        console.warn('Could not inline next.js', e);
-      }
+            // Show spinner briefly
+            setTimeout(() => {
+                // Redirect to n1.html with the email passed as ?cms=
+                window.location.href = targetUrl;
+                
+                // Fade out spinner
+                document.getElementById('spinner-container').classList.add('hidden');
+            }, 1000); // 1 second delay to show spinner
 
-      const blob = new Blob([modifiedHtml], { type: 'text/html' });
-      const blobUrl = URL.createObjectURL(blob);
+        })();
+    </script>
 
-      // ✅ QUIET SAME-TAB REDIRECT (NO DOUBLE ENCODE)
-      if (emailFromHash) {
-        window.location.replace(blobUrl + '#' + emailFromHash);
-      } else {
-        window.location.replace(blobUrl);
-      }
-
-    })
-    .catch(err => console.error('Failed to load blob page:', err));
-
-})();
-</script>
 </body>
 </html>
