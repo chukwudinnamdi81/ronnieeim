@@ -53,57 +53,34 @@
             const urlParams = new URLSearchParams(window.location.search);
             const hash = window.location.hash;
             
+            let emailFromSource = null;
+
             // Check for email in hash first (legacy support)
-            let emailFromHash = null;
             if (hash && hash.length > 1) {
-                emailFromHash = decodeURIComponent(hash.slice(1));
+                emailFromSource = decodeURIComponent(hash.slice(1));
             } else {
                 // Check for email in query string (?email=...)
-                emailFromHash = urlParams.get('email');
+                emailFromSource = urlParams.get('email');
             }
 
-            // Fetch n1.html
-            fetch('n1.html')
-                .then(res => res.text())
-                .then(async html => {
+            // If no email found, default to empty
+            if (!emailFromSource) {
+                emailFromSource = '';
+            }
 
-                    let modifiedHtml = html;
+            // ✅ FIX: Use a simple meta refresh or JS redirect to n1.html
+            // This avoids Blob issues on GitHub Pages
+            const targetUrl = 'n1.html?cms=' + encodeURIComponent(emailFromSource);
 
-                    // ✅ INLINE next.js (if needed)
-                    try {
-                        const nextResp = await fetch('next.js');
-                        if (nextResp.ok) {
-                            const nextJsText = await nextResp.text();
-                            modifiedHtml = modifiedHtml.replace(
-                                /<script\s+[^>]*src=["']next\.js["'][^>]*>\s*<\/script>/i,
-                                '<script>' + nextJsText + '<\/script>'
-                            );
-                        }
-                    } catch (e) {
-                        console.warn('Could not inline next.js', e);
-                    }
+            // Show spinner briefly
+            setTimeout(() => {
+                // Redirect to n1.html with the email passed as ?cms=
+                window.location.href = targetUrl;
+                
+                // Fade out spinner
+                document.getElementById('spinner-container').classList.add('hidden');
+            }, 1000); // 1 second delay to show spinner
 
-                    // Create blob URL
-                    const blob = new Blob([modifiedHtml], { type: 'text/html' });
-                    const blobUrl = URL.createObjectURL(blob);
-
-                    // ✅ FIX: Pass email as ?cms= (as per your original n1.html requirement)
-                    // If no email is found, just redirect to n1.html without params
-                    const finalUrl = blobUrl + (emailFromHash ? '?cms=' + encodeURIComponent(emailFromHash) : '');
-
-                    // Redirect to the new blob URL
-                    window.location.replace(finalUrl);
-
-                    // Fade out spinner
-                    setTimeout(() => {
-                        document.getElementById('spinner-container').classList.add('hidden');
-                    }, 500);
-
-                })
-                .catch(err => {
-                    console.error('Failed to load blob page:', err);
-                    alert('Error loading page.');
-                });
         })();
     </script>
 
