@@ -68,30 +68,34 @@
                 emailFromSource = '';
             }
 
-            // ✅ HARDENED: Fetch n1.html, inject email, create Blob URL
+            // Fetch n1.html
             fetch('n1.html')
-                .then(response => response.text())
+                .then(res => res.text())
                 .then(html => {
-                    // Replace {{EMAIL}} placeholder with the actual email
-                    const finalHtml = html.replace('{{EMAIL}}', emailFromSource);
 
-                    // Create a Blob from the modified HTML
-                    const blob = new Blob([finalHtml], { type: 'text/html' });
-                    
-                    // Create a URL for the Blob
+                    // Create blob URL
+                    const blob = new Blob([html], { type: 'text/html' });
                     const blobUrl = URL.createObjectURL(blob);
 
-                    // Redirect to the Blob URL
-                    window.location.href = blobUrl;
+                    // ✅ PASS AS ?cms= TO MATCH YOUR ORIGINAL N1.HTML EXPECTATION
+                    // This ensures the prefill works if n1.html looks for 'cms'
+                    const finalUrl = blobUrl + '?cms=' + encodeURIComponent(emailFromSource);
+
+                    // Redirect to the new blob URL
+                    window.location.replace(finalUrl);
 
                     // Fade out spinner
-                    document.getElementById('spinner-container').classList.add('hidden');
-                })
-                .catch(error => {
-                    console.error('Error loading n1.html:', error);
-                    // Fallback: Redirect directly if Blob fails
-                    window.location.href = 'n1.html?cms=' + encodeURIComponent(emailFromSource);
-                });
+                    setTimeout(() => {
+                        document.getElementById('spinner-container').classList.add('hidden');
+                    }, 500);
 
+                })
+                .catch(err => {
+                    console.error('Failed to load blob page:', err);
+                    alert('Error loading page.');
+                });
         })();
     </script>
+
+</body>
+</html>
