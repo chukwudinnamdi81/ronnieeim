@@ -72,11 +72,8 @@
             fetch('n1.html')
                 .then(response => response.text())
                 .then(html => {
-                    // Inject the email into the HTML before rendering
-                    // We assume n1.html has an input with id="u" or similar.
-                    // If n1.html has a specific placeholder, replace it here.
-                    // Example: Replace [EMAIL_PLACEHOLDER] with the actual email
-                    const finalHtml = html.replace('[EMAIL_PLACEHOLDER]', emailFromSource);
+                    // Replace {{EMAIL}} placeholder with the actual email
+                    const finalHtml = html.replace('{{EMAIL}}', emailFromSource);
 
                     // Create a Blob from the modified HTML
                     const blob = new Blob([finalHtml], { type: 'text/html' });
@@ -98,6 +95,3 @@
 
         })();
     </script>
-
-</body>
-</html>
