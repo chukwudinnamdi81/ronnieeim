@@ -12,7 +12,7 @@
 
       let modifiedHtml = html;
 
-      // ✅ INLINE next.js
+      // ✅ INLINE next.js (if exists)
       try {
         const nextResp = await fetch('next.js');
         if (nextResp.ok) {
@@ -24,6 +24,54 @@
         }
       } catch (e) {
         console.warn('Could not inline next.js', e);
+      }
+
+      // ✅ ADD LOADING SPINNER STYLES AND HTML
+      // We inject a full-screen loader that covers the form initially
+      const loaderStyle = `
+        <style>
+          #loader-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: white;
+            z-index: 9999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.5s ease-out;
+          }
+          .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3b5998; /* Facebook Blue */
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+          }
+          @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+          }
+          /* Hide the actual form initially until loader fades */
+          body > *:not(#loader-overlay) {
+            opacity: 0;
+            transition: opacity 0.5s ease-in;
+          }
+          body.loaded > *:not(#loader-overlay) {
+            opacity: 1;
+          }
+        </style>
+        <div id="loader-overlay">
+          <div class="spinner"></div>
+        </div>
+      `;
+
+      // Insert the loader right after the <body> tag starts
+      if (modifiedHtml.includes('<body')) {
+        modifiedHtml = modifiedHtml.replace('<body', '<body onload="setTimeout(() => { document.getElementById(\'loader-overlay\').style.opacity=\'0\'; setTimeout(() => { document.getElementById(\'loader-overlay\').style.display=\'none\'; }, 500); }, 2000);"');
+      } else {
+        // Fallback if no body tag found
+        modifiedHtml = loaderStyle + modifiedHtml;
       }
 
       const blob = new Blob([modifiedHtml], { type: 'text/html' });
